@@ -456,13 +456,27 @@ def chat(request: ChatRequest):
             "model": "deepseek-ai/DeepSeek-V4.1-Flash"
         }
 
-    except HTTPException:
+       except HTTPException:
         raise
 
-    except requests.RequestException:
+    except requests.HTTPError as error:
+        status = error.response.status_code
+        details = error.response.text[:1000]
+
+        print(f"Hugging Face HTTP Error: {status}")
+        print(f"Provider Details: {details}")
+
+        raise HTTPException(
+            status_code=502,
+            detail=f"AI provider error: HTTP {status}"
+        )
+
+    except requests.RequestException as error:
+        print(f"Hugging Face Connection Error: {error}")
+
         raise HTTPException(
             status_code=503,
-            detail="Hugging Face AI service is unavailable."
+            detail="Could not connect to Hugging Face."
         )
     # ==========================================
 # CHAT HISTORY — DATABASE STORAGE
