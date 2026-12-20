@@ -1,5 +1,3 @@
-// ========================================
-// ALITRON AI - CENTRAL API CONFIGURATION
-// ========================================
+// ALITRON AI - CLOUD API CONFIGURATION
 
-window.ALITRON_API_BASE_URL = "http://127.0.0.1:8000";
+window.ALITRON_API_BASE_URL = "https://alitron-ai.onrender.com";
