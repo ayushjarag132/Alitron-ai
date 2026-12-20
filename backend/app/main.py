@@ -456,7 +456,7 @@ def chat(request: ChatRequest):
             "model": "deepseek-ai/DeepSeek-V4.1-Flash"
         }
 
-       except HTTPException:
+    except HTTPException:
         raise
 
     except requests.HTTPError as error:
@@ -471,7 +471,7 @@ def chat(request: ChatRequest):
             detail=f"AI provider error: HTTP {status}"
         )
 
-    except requests.RequestException as error:
+    except requests.RequestException as error: 
         print(f"Hugging Face Connection Error: {error}")
 
         raise HTTPException(
