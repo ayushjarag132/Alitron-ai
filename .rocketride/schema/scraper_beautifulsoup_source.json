@@ -1,0 +1,23 @@
+{
+  "title": "Web Scraper Source",
+  "protocol": "scraper_beautifulsoup_source://",
+  "prefix": "scraper",
+  "plans": null,
+  "capabilities": 2560,
+  "classType": [
+    "source"
+  ],
+  "actions": 0,
+  "description": "Run-once web scraping source built on BeautifulSoup. Needs no input, so it can start a scheduled deployment.\nConfigure sources as JSON: public JSON APIs (GET or POST, with dot-path field mapping), RSS/Atom feeds, or HTML listing pages (CSS selectors). Each source becomes one pipeline object.\nEmits every item of a source as one JSON row list on the answers lane (wire it to a SQL node to load a table; each row carries a url_hash dedup key) and as one text document per item on the text lane.\nOnly public hosts are reachable: every request and redirect hop is re-validated, responses are size-capped, and requests to the same host are paced.",
+  "lanes": {
+    "_source": [
+      "answers",
+      "text"
+    ]
+  },
+  "tile": [
+    "Sources: ${parameters.scraper.maxItemsPerSource} items max each"
+  ],
+  "documentation": "https://docs.rocketride.org/nodes/scraper_beautifulsoup",
+  "icon": "79"
+}

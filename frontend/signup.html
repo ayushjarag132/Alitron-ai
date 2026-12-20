@@ -140,6 +140,7 @@
 
 </div>
 
+<script src="js/api-config.js"></script>
 <script>
     const signupForm = document.getElementById("signupForm");
     const message = document.getElementById("message");
@@ -158,7 +159,7 @@
 
         try {
             const response = await fetch(
-                "http://127.0.0.1:8000/api/auth/signup",
+                window.ALITRON_API_BASE_URL + "/api/auth/signup",
                 {
                     method: "POST",
                     headers: {

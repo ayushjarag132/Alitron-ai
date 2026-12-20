@@ -1,0 +1,16 @@
+{
+  "title": "Web Scraper",
+  "protocol": "scraper_beautifulsoup://",
+  "prefix": "scraper",
+  "plans": null,
+  "capabilities": 3072,
+  "classType": [
+    "tool"
+  ],
+  "actions": 0,
+  "description": "Web scraping tools for agents, built on BeautifulSoup. No API key or paid service needed.\nfetch_page returns a public page as markdown, text, raw HTML or its links; extract pulls repeated items with CSS selectors; fetch_feed reads RSS/Atom; fetch_json calls public JSON APIs (GET or POST).\nOnly public hosts are reachable: every request and redirect hop is re-validated, responses are size-capped, and requests to the same host are paced. An optional URL allow-list narrows it further.",
+  "lanes": {},
+  "tile": [],
+  "documentation": "https://docs.rocketride.org/nodes/scraper_beautifulsoup",
+  "icon": "79"
+}

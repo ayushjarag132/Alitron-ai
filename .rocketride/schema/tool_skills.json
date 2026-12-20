@@ -1,0 +1,15 @@
+{
+  "title": "Skills",
+  "protocol": "tool_skills://",
+  "prefix": "skills",
+  "plans": null,
+  "capabilities": 3072,
+  "classType": [
+    "tool"
+  ],
+  "actions": 0,
+  "description": "Gives agents custom skills: instructions for one kind of task, in the SKILL.md format.\nEnter skills in the node, or point it at a folder of skills in your RocketRide files.\nThe agent sees each skill's name and description, and loads the full instructions only for the skill it needs.",
+  "lanes": {},
+  "documentation": "https://docs.rocketride.org/nodes/tool_skills",
+  "icon": "115"
+}

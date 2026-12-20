@@ -71,7 +71,8 @@
         <a href="ALITRON_index_updated.html">← Back to Home</a>
     </div>
 
-   <script>
+   <script src="js/api-config.js"></script>
+<script>
 const loginForm = document.getElementById("loginForm");
 const message = document.getElementById("message");
 
@@ -93,7 +94,7 @@ loginForm.addEventListener("submit", async function (event) {
     try {
 
         const response = await fetch(
-            "http://127.0.0.1:8000/api/auth/login",
+            window.ALITRON_API_BASE_URL + "/api/auth/login",
             {
                 method: "POST",
 
