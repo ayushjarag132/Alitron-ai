@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALITRON Login</title>
+
+    <style>
+        body {
+            background: #09090f;
+            color: white;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .box {
+            background: #171725;
+            padding: 40px;
+            border-radius: 18px;
+            width: 300px;
+            text-align: center;
+        }
+
+        input {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin: 15px 0;
+            background: #09090f;
+            color: white;
+            border: 1px solid #444;
+            border-radius: 8px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #7055df;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        a {
+            color: #a99aff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="box">
+        <h1>✦ ALITRON</h1>
+        <h2>Welcome Back</h2>
+
+        <form id="loginForm">
+            <input type="email" placeholder="Email address" required>
+            <input type="password" placeholder="Password" required minlength="8">
+
+            <button type="submit">Log In</button>
+        </form>
+
+        <p id="message"></p>
+
+        <a href="ALITRON_index_updated.html">← Back to Home</a>
+    </div>
+
+   <script>
+const loginForm = document.getElementById("loginForm");
+const message = document.getElementById("message");
+
+loginForm.addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const email = loginForm.querySelector(
+        'input[type="email"]'
+    ).value.trim();
+
+    const password = loginForm.querySelector(
+        'input[type="password"]'
+    ).value;
+
+    message.className = "message";
+    message.textContent = "Logging in...";
+
+    try {
+
+        const response = await fetch(
+            "http://127.0.0.1:8000/api/auth/login",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    email: email,
+                    password: password
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail || "Login failed."
+            );
+        }
+
+        // Save login session
+        localStorage.setItem(
+            "alitron_token",
+            data.token
+        );
+
+        localStorage.setItem(
+            "alitron_user",
+            JSON.stringify(data.user)
+        );
+
+        message.textContent = "Login successful! Opening ALITRON...";
+        message.className = "message success";
+
+        // Open chat page
+        setTimeout(function () {
+            window.location.href = "pages/chat.html";
+        }, 700);
+
+    } catch (error) {
+
+        message.textContent = error.message;
+        message.className = "message error";
+
+    }
+
+});
+</script>

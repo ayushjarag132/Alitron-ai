@@ -1,2 +1,1 @@
-# Alitron-ai
-ALITRON AI — Personal AI Assistant Platform
+# ALITRON AI 

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ALITRON AI — Workspace</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/chat.css">
+</head>
+
+<body class="chat-page">
+
+    <div class="chat-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <!-- Brand -->
+            <div class="sidebar-brand">
+
+                <a href="../ALITRON_index_updated.html" class="home-brand-link">
+                    <span class="brand-icon">✦</span>
+                    <span>ALITRON</span>
+                </a>
+
+                <a
+                    href="../ALITRON_index_updated.html"
+                    class="home-btn"
+                    title="Back to Home"
+                >
+                    🏠
+                </a>
+
+            </div>
+
+            <!-- New Chat -->
+            <button
+                class="new-chat-btn"
+                id="newChatBtn"
+                type="button"
+            >
+                + New Chat
+            </button>
+
+            <!-- Workspace -->
+            <div class="sidebar-section">
+
+                <p class="sidebar-label">
+                    WORKSPACE
+                </p>
+
+                <a
+                    href="../ALITRON_index_updated.html"
+                    class="sidebar-link"
+                >
+                    ← Back to Home
+                </a>
+
+                <a
+                    href="#"
+                    class="sidebar-link active"
+                >
+                    ✦ AI Assistant
+                </a>
+
+            </div>
+
+            <!-- Recent Chats -->
+            <div class="sidebar-section">
+
+                <p class="sidebar-label">
+                    RECENT CHATS
+                </p>
+
+                <div
+                    id="chatHistoryList"
+                    class="chat-history-list"
+                ></div>
+
+            </div>
+
+            <!-- Bottom Account Section -->
+            <div class="sidebar-bottom">
+
+                <div class="account-menu-container">
+
+                    <!-- Account Button -->
+                    <button
+                        class="account-trigger"
+                        id="accountTrigger"
+                        type="button"
+                    >
+
+                        <div
+                            class="account-avatar"
+                            id="accountAvatar"
+                        >
+                            A
+                        </div>
+
+                        <div class="account-info">
+
+                            <span
+                                class="account-name"
+                                id="accountName"
+                            >
+                                Ayush J.
+                            </span>
+
+                            <span class="account-workspace">
+                                Personal Workspace
+                            </span>
+
+                        </div>
+
+                    </button>
+
+                    <!-- Account Popup -->
+                    <div
+                        class="account-popover"
+                        id="accountPopover"
+                        hidden
+                    >
+
+                        <div class="popover-user">
+
+                            <div
+                                class="account-avatar"
+                                id="popoverAvatar"
+                            >
+                                A
+                            </div>
+
+                            <div class="popover-user-info">
+
+                                <span id="popoverName">
+                                    Ayush J.
+                                </span>
+
+                                <span id="popoverEmail">
+                                    Free Account
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <div class="popover-divider"></div>
+
+                        <button
+                            class="popover-item"
+                            type="button"
+                            data-menu="profile"
+                        >
+                            Profile
+                        </button>
+
+                        <button
+                            class="popover-item"
+                            type="button"
+                            data-menu="personalization"
+                        >
+                            Personalization
+                        </button>
+
+                        <button
+                            class="popover-item"
+                            type="button"
+                            data-menu="settings"
+                        >
+                            Settings
+                        </button>
+
+                        <button
+                            class="popover-item"
+                            type="button"
+                            data-menu="help"
+                        >
+                            Help
+                        </button>
+
+                        <div class="popover-divider"></div>
+
+                        <button
+                            class="popover-item logout-item"
+                            id="logoutBtn"
+                            type="button"
+                        >
+                            Log out
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- Main Chat -->
+        <main class="chat-main">
+
+            <!-- Header -->
+            <header class="chat-header">
+
+                <div>
+
+                    <span class="header-title">
+                        ALITRON AI
+                    </span>
+
+                    <span class="status-indicator">
+                        ● Workspace
+                    </span>
+
+                </div>
+
+                <button
+                    class="menu-button"
+                    id="sidebarToggle"
+                    type="button"
+                >
+                    ☰
+                </button>
+
+            </header>
+
+            <!-- Chat Messages -->
+            <section
+                class="chat-content"
+                id="chatContent"
+            >
+
+                <!-- Welcome Screen -->
+                <div
+                    class="welcome-screen"
+                    id="welcomeScreen"
+                >
+
+                    <div class="welcome-icon">
+                        ✦
+                    </div>
+
+                    <p class="welcome-eyebrow">
+                        YOUR AI WORKSPACE
+                    </p>
+
+                    <h1>
+                        Intelligence begins<br>
+                        <span>with a question.</span>
+                    </h1>
+
+                    <p class="welcome-description">
+                        Ask questions, explore ideas, write code,
+                        and discover new possibilities with ALITRON AI.
+                    </p>
+
+                    <!-- Suggestions -->
+                    <div class="suggestion-grid">
+
+                        <button
+                            class="suggestion-card"
+                            type="button"
+                        >
+                            <span>⌘</span>
+                            <strong>Help me write code</strong>
+                            <small>Build and understand Python programs</small>
+                        </button>
+
+                        <button
+                            class="suggestion-card"
+                            type="button"
+                        >
+                            <span>✧</span>
+                            <strong>Explain a concept</strong>
+                            <small>Understand complex topics simply</small>
+                        </button>
+
+                        <button
+                            class="suggestion-card"
+                            type="button"
+                        >
+                            <span>◈</span>
+                            <strong>Brainstorm ideas</strong>
+                            <small>Explore creative possibilities</small>
+                        </button>
+
+                        <button
+                            class="suggestion-card"
+                            type="button"
+                        >
+                            <span>▤</span>
+                            <strong>Help with a project</strong>
+                            <small>Plan your next big idea</small>
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Message Input -->
+            <div class="chat-input-area">
+
+                <form
+                    class="chat-input-box"
+                    id="chatForm"
+                >
+
+                    <textarea
+                        id="messageInput"
+                        placeholder="Ask ALITRON anything..."
+                        rows="1"
+                    ></textarea>
+
+                    <div class="input-toolbar">
+
+                        <div class="input-tools">
+
+                            <button
+                                type="button"
+                                title="Attach file"
+                            >
+                                ＋
+                            </button>
+
+                            <span class="model-label">
+                                ALITRON AI
+                            </span>
+
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="send-button"
+                            id="sendBtn"
+                        >
+                            ↑
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <p class="input-disclaimer">
+                    ALITRON AI can make mistakes.
+                    Verify important information.
+                </p>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- Libraries: load before chat.js -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
+    <!-- Load chat JavaScript only once -->
+    <script src="../js/chat_database.js"></script>
+
+</body>
+</html>
