@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -414,16 +415,26 @@ def logout(request: TokenRequest):
 # ==========================================
 # AI CHAT — EXISTING OLLAMA CONNECTION
 # ==========================================
-
 @app.post("/api/chat")
 def chat(request: ChatRequest):
 
     try:
+        api_key = os.getenv("HF_TOKEN")
+
+        if not api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="Hugging Face token is not configured."
+            )
 
         response = requests.post(
-            "http://localhost:11434/api/chat",
+            "https://router.huggingface.co/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
             json={
-                "model": "qwen2.5:3b",
+                "model": "deepseek-ai/DeepSeek-V4.1-Flash",
                 "messages": [
                     {
                         "role": "user",
@@ -441,15 +452,17 @@ def chat(request: ChatRequest):
 
         return {
             "message": request.message,
-            "reply": result["message"]["content"],
-            "model": "qwen2.5:3b"
+            "reply": result["choices"][0]["message"]["content"],
+            "model": "deepseek-ai/DeepSeek-V4.1-Flash"
         }
 
-    except requests.RequestException as error:
+    except HTTPException:
+        raise
 
+    except requests.RequestException:
         raise HTTPException(
             status_code=503,
-            detail=f"AI model unavailable: {error}"
+            detail="Hugging Face AI service is unavailable."
         )
     # ==========================================
 # CHAT HISTORY — DATABASE STORAGE
