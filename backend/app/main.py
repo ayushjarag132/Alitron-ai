@@ -1,3 +1,4 @@
+import time
 from dotenv import load_dotenv
 load_dotenv()
 import os
@@ -420,9 +421,9 @@ def logout(request: TokenRequest):
 # ==========================================
 # AI CHAT — OLLAMA CONNECTION
 # ==========================================
-
 @app.post("/api/chat")
 def chat(request: ChatRequest):
+
     api_key = os.getenv("GEMINI_API_KEY")
 
     if not api_key:
@@ -431,52 +432,63 @@ def chat(request: ChatRequest):
             detail="Gemini API key is not configured."
         )
 
-    try:
-        response = requests.post(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-            headers={
-                "x-goog-api-key": api_key,
-                "Content-Type": "application/json"
-            },
-            json={
-                "contents": [
-                    {
-                        "parts": [
-                            {"text": request.message}
-                        ]
-                    }
-                ]
-            },
-            timeout=120
-        )
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
 
-        response.raise_for_status()
-        result = response.json()
+    for attempt in range(3):
+        try:
+            response = requests.post(
+                url,
+                headers={
+                    "x-goog-api-key": api_key,
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "contents": [{
+                        "parts": [{
+                            "text": request.message
+                        }]
+                    }]
+                },
+                timeout=120
+            )
 
-        reply = result["candidates"][0]["content"]["parts"][0]["text"]
+            if response.status_code in [429, 503]:
+                if attempt < 2:
+                    time.sleep(2 ** (attempt + 1))
+                    continue
 
-        return {
-            "message": request.message,
-            "reply": reply,
-            "model": "gemini-3.8-flash"
-        }
+                raise HTTPException(
+                    status_code=503,
+                    detail="Gemini is temporarily busy. Please try again shortly."
+                )
 
-    except requests.HTTPError as error:
-        details = error.response.text[:1000]
-        print("Gemini API Error:", details)
+            response.raise_for_status()
 
-        raise HTTPException(
-            status_code=502,
-            detail=f"Gemini API error: HTTP {error.response.status_code}"
-        )
+            result = response.json()
+            reply = result["candidates"][0]["content"]["parts"][0]["text"]
 
-    except (requests.RequestException, KeyError, IndexError) as error:
-        print("Gemini Connection/Response Error:", error)
+            return {
+                "message": request.message,
+                "reply": reply,
+                "model": "gemini-3.8-flash"
+            }
 
-        raise HTTPException(
-            status_code=503,
-            detail="Could not get a response from Gemini."
-        )
+        except HTTPException:
+            raise
+
+        except requests.HTTPError as error:
+            print("Gemini API Error:", error.response.text[:1000])
+            raise HTTPException(
+                status_code=502,
+                detail=f"Gemini API error: HTTP {error.response.status_code}"
+            )
+
+        except Exception as error:
+            print("Gemini Error:", str(error))
+            raise HTTPException(
+                status_code=503,
+                detail="Unable to get an AI response."
+            )
     # ==========================================
 # CHAT HISTORY — DATABASE STORAGE
 # ==========================================
