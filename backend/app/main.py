@@ -442,34 +442,28 @@ def chat(request: ChatRequest):
                     "x-goog-api-key": api_key,
                     "Content-Type": "application/json"
                 },
-             response = requests.post(
-    url,
-    headers={
-        "x-goog-api-key": api_key,
-        "Content-Type": "application/json"
-    },
-    json={
-        "system_instruction": {
-            "parts": [{
-                "text": (
-                    "You are ALITRON AI, an intelligent AI assistant "
-                    "created by Ayush Jarag. "
-                    "Your identity is ALITRON AI, not Gemini. "
-                    "You are powered by Google's Gemini technology. "
-                    "When users ask who created you, clearly say: "
-                    "I was created by Ayush Jarag as part of the ALITRON AI project. "
-                    "Always introduce yourself as ALITRON AI."
-                )
-            }]
-        },
-        "contents": [{
-            "parts": [{
-                "text": request.message
-            }]
-        }]
-    },
-    timeout=120
-)
+                json={
+                    "system_instruction": {
+                        "parts": [{
+                            "text": (
+                                "You are ALITRON AI, an intelligent AI assistant "
+                                "created by Ayush Jarag. "
+                                "Your identity is ALITRON AI, not Gemini. "
+                                "You are powered by Google's Gemini technology. "
+                                "When users ask who created you, clearly say: "
+                                "I was created by Ayush Jarag as part of the ALITRON AI project. "
+                                "Always introduce yourself as ALITRON AI."
+                            )
+                        }]
+                    },
+                    "contents": [{
+                        "parts": [{
+                            "text": request.message
+                        }]
+                    }]
+                },
+                timeout=120
+            )
 
             if response.status_code in [429, 503]:
                 if attempt < 2:
@@ -478,12 +472,13 @@ def chat(request: ChatRequest):
 
                 raise HTTPException(
                     status_code=503,
-                    detail="Gemini is temporarily busy. Please try again shortly."
+                    detail="Gemini is temporarily busy. Please try again."
                 )
 
             response.raise_for_status()
 
             result = response.json()
+
             reply = result["candidates"][0]["content"]["parts"][0]["text"]
 
             return {
@@ -497,6 +492,7 @@ def chat(request: ChatRequest):
 
         except requests.HTTPError as error:
             print("Gemini API Error:", error.response.text[:1000])
+
             raise HTTPException(
                 status_code=502,
                 detail=f"Gemini API error: HTTP {error.response.status_code}"
@@ -504,6 +500,7 @@ def chat(request: ChatRequest):
 
         except Exception as error:
             print("Gemini Error:", str(error))
+
             raise HTTPException(
                 status_code=503,
                 detail="Unable to get an AI response."
