@@ -1,3 +1,5 @@
+from dotenv import load_dotenv
+load_dotenv()
 import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -415,68 +417,65 @@ def logout(request: TokenRequest):
 # ==========================================
 # AI CHAT — EXISTING OLLAMA CONNECTION
 # ==========================================
+# ==========================================
+# AI CHAT — OLLAMA CONNECTION
+# ==========================================
+
 @app.post("/api/chat")
 def chat(request: ChatRequest):
+    api_key = os.getenv("GEMINI_API_KEY")
+
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Gemini API key is not configured."
+        )
 
     try:
-        api_key = os.getenv("HF_TOKEN")
-
-        if not api_key:
-            raise HTTPException(
-                status_code=503,
-                detail="Hugging Face token is not configured."
-            )
-
         response = requests.post(
-            "https://router.huggingface.co/v1/chat/completions",
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
             headers={
-                "Authorization": f"Bearer {api_key}",
+                "x-goog-api-key": api_key,
                 "Content-Type": "application/json"
             },
             json={
-                "model": "deepseek-ai/DeepSeek-V4.1-Flash",
-                "messages": [
+                "contents": [
                     {
-                        "role": "user",
-                        "content": request.message
+                        "parts": [
+                            {"text": request.message}
+                        ]
                     }
-                ],
-                "stream": False
+                ]
             },
             timeout=120
         )
 
         response.raise_for_status()
-
         result = response.json()
+
+        reply = result["candidates"][0]["content"]["parts"][0]["text"]
 
         return {
             "message": request.message,
-            "reply": result["choices"][0]["message"]["content"],
-            "model": "deepseek-ai/DeepSeek-V4.1-Flash"
+            "reply": reply,
+            "model": "gemini-3.8-flash"
         }
 
-    except HTTPException:
-        raise
-
     except requests.HTTPError as error:
-        status = error.response.status_code
         details = error.response.text[:1000]
-
-        print(f"Hugging Face HTTP Error: {status}")
-        print(f"Provider Details: {details}")
+        print("Gemini API Error:", details)
 
         raise HTTPException(
             status_code=502,
-            detail=f"AI provider error: HTTP {status}"
+            detail=f"Gemini API error: HTTP {error.response.status_code}"
         )
 
-    except requests.RequestException as error: 
-        print(f"Hugging Face Connection Error: {error}")
+    except (requests.RequestException, KeyError, IndexError) as error:
+        print("Gemini Connection/Response Error:", error)
 
         raise HTTPException(
             status_code=503,
-            detail="Could not connect to Hugging Face."
+            detail="Could not get a response from Gemini."
         )
     # ==========================================
 # CHAT HISTORY — DATABASE STORAGE
