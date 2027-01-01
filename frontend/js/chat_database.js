@@ -688,52 +688,79 @@ async function sendMessage(message) {
         );
 
         if (!response.ok) {
-            throw new Error("Backend returned an error: " + response.status);
+    let errorDetail = "Backend error: " + response.status;
+
+   try {
+
+    const response = await fetch(
+        `${API_BASE_URL}/api/chat`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                message: message
+            })
+        }
+    );
+
+    if (!response.ok) {
+
+        let errorDetail = "Backend error: " + response.status;
+
+        try {
+            const errorData = await response.json();
+            errorDetail = errorData.detail || errorDetail;
+        } catch (e) {
+            console.error("Could not read error response:", e);
         }
 
-        const data = await response.json();
+        throw new Error(errorDetail);
+    }
 
-        const reply =
-            data.reply ||
-            data.response ||
-            "No response received.";
+    const data = await response.json();
 
-        if (loadingBubble) {
-            loadingBubble.textContent = reply;
-        }
+    const reply =
+        data.reply ||
+        data.response ||
+        "No response received.";
 
-        await saveMessage("assistant", reply);
+    if (loadingBubble) {
+        loadingBubble.textContent = reply;
+    }
 
-    } catch (error) {
+    await saveMessage("assistant", reply);
 
-        console.error("ALITRON chat error:", error);
+} catch (error) {
 
-        const errorMessage =
-            "Sorry, I couldn't complete your request. Please check that FastAPI and Ollama are running.";
+    console.error("ALITRON chat error:", error);
 
-        if (loadingBubble) {
-            loadingBubble.textContent = errorMessage;
-        } else {
-            addMessage(errorMessage, "assistant");
-        }
+    const errorMessage =
+        "ALITRON AI: " + error.message;
 
-    } finally {
+    if (loadingBubble) {
+        loadingBubble.textContent = errorMessage;
+    } else {
+        addMessage(errorMessage, "assistant");
+    }
 
-        isSending = false;
+} finally {
 
-        if (messageInput) {
-            messageInput.disabled = false;
-            messageInput.focus();
-        }
+    isSending = false;
 
-        if (sendButton) {
-            sendButton.disabled = false;
-        }
+    if (messageInput) {
+        messageInput.disabled = false;
+        messageInput.focus();
+    }
 
-        if (chatContent) {
-            chatContent.scrollTop = chatContent.scrollHeight;
-        }
+    if (sendButton) {
+        sendButton.disabled = false;
+    }
 
+    if (chatContent) {
+        chatContent.scrollTop = chatContent.scrollHeight;
     }
 
 }// ========================================
