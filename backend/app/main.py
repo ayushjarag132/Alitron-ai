@@ -473,6 +473,7 @@ def chat(request: ChatRequest):
             )
 
             # Capture Google's actual error
+                        # Capture Google's actual error
             if response.status_code in [429, 500, 502, 503, 504]:
 
                 print(
@@ -480,10 +481,9 @@ def chat(request: ChatRequest):
                     f"HTTP {response.status_code}"
                 )
 
-                print(
-                    "Gemini provider response:",
-                    response.text[:1500]
-                )
+                print("========== GEMINI ERROR START ==========")
+                print(response.text)
+                print("========== GEMINI ERROR END ==========")
 
                 if attempt < 2:
                     time.sleep(3 * (2 ** attempt))
@@ -494,7 +494,7 @@ def chat(request: ChatRequest):
                     detail="Gemini service is temporarily unavailable."
                 )
 
-            response.raise_for_status()
+                response.raise_for_status()
 
             result = response.json()
 
