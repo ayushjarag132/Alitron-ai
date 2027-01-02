@@ -469,7 +469,7 @@ def chat(request: ChatRequest):
                         }]
                     }]
                 },
-                timeout=120
+                timeout=(15, 180)
             )
 
             # Capture Google's actual error
@@ -525,13 +525,28 @@ def chat(request: ChatRequest):
                        f"{error.response.status_code}"
             )
 
+        except requests.exceptions.Timeout:
+
+            print("Gemini request timed out.")
+            raise HTTPException(
+                status_code=504,
+                detail="Gemini took too long to respond. Please try again."
+            )
+
+        except requests.exceptions.RequestException as error:
+
+            print("Gemini connection error:", str(error))
+            raise HTTPException(
+                status_code=502,
+                detail="Unable to connect to Gemini. Please try again."
+            )
+
         except Exception as error:
 
             print("Gemini error:", str(error))
-
             raise HTTPException(
-                status_code=503,
-                detail="Unable to get an AI response."
+                status_code=500,
+                detail="An unexpected AI processing error occurred."
             )
     # =========================================
 # CHAT HISTORY — DATABASE STORAGE
