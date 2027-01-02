@@ -432,9 +432,15 @@ def chat(request: ChatRequest):
             detail="Gemini API key is not configured."
         )
 
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
+    model = "gemini-3.8-flash"
+
+    url = (
+        f"https://generativelanguage.googleapis.com/"
+        f"v1beta/models/{model}:generateContent"
+    )
 
     for attempt in range(3):
+
         try:
             response = requests.post(
                 url,
@@ -451,7 +457,8 @@ def chat(request: ChatRequest):
                                 "Your identity is ALITRON AI, not Gemini. "
                                 "You are powered by Google's Gemini technology. "
                                 "When users ask who created you, clearly say: "
-                                "I was created by Ayush Jarag as part of the ALITRON AI project. "
+                                "I was created by Ayush Jarag as part of the "
+                                "ALITRON AI project. "
                                 "Always introduce yourself as ALITRON AI."
                             )
                         }]
@@ -465,41 +472,62 @@ def chat(request: ChatRequest):
                 timeout=120
             )
 
-            if response.status_code in [429, 503]:
+            # Capture Google's actual error
+            if response.status_code in [429, 500, 502, 503, 504]:
+
+                print(
+                    f"Gemini attempt {attempt + 1} failed: "
+                    f"HTTP {response.status_code}"
+                )
+
+                print(
+                    "Gemini provider response:",
+                    response.text[:1500]
+                )
+
                 if attempt < 2:
-                    time.sleep(2 ** (attempt + 1))
+                    time.sleep(3 * (2 ** attempt))
                     continue
 
                 raise HTTPException(
                     status_code=503,
-                    detail="Gemini is temporarily busy. Please try again."
+                    detail="Gemini service is temporarily unavailable."
                 )
 
             response.raise_for_status()
 
             result = response.json()
 
-            reply = result["candidates"][0]["content"]["parts"][0]["text"]
+            reply = (
+                result["candidates"][0]
+                ["content"]["parts"][0]["text"]
+            )
 
             return {
                 "message": request.message,
                 "reply": reply,
-                "model": "gemini-3.8-flash"
+                "model": model
             }
 
         except HTTPException:
             raise
 
         except requests.HTTPError as error:
-            print("Gemini API Error:", error.response.text[:1000])
+
+            print(
+                "Gemini HTTP error:",
+                error.response.text[:1500]
+            )
 
             raise HTTPException(
                 status_code=502,
-                detail=f"Gemini API error: HTTP {error.response.status_code}"
+                detail=f"Gemini API error: HTTP "
+                       f"{error.response.status_code}"
             )
 
         except Exception as error:
-            print("Gemini Error:", str(error))
+
+            print("Gemini error:", str(error))
 
             raise HTTPException(
                 status_code=503,
