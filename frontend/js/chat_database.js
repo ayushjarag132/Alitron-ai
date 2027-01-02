@@ -1,3 +1,4 @@
+
 // ========================================
 // ALITRON AI - CHAT WORKSPACE
 // Chat History + AI + Account Popup
@@ -18,14 +19,44 @@ const sendButton = document.getElementById("sendBtn");
 
 const STORAGE_KEY = "alitron_chat_history_v1";
 
+
+// ========================================
+// LOCAL CHAT STORAGE
+// ========================================
+
+function loadChats() {
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem(STORAGE_KEY) || "[]"
+        );
+
+        return Array.isArray(saved) ? saved : [];
+
+    } catch (error) {
+        console.error("Chat loading error:", error);
+        return [];
+    }
+}
+
 let chats = loadChats();
 let activeChatId = null;
 let conversationStarted = false;
 let isSending = false;
 
+function saveChats() {
+    try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(chats)
+        );
+    } catch (error) {
+        console.error("Chat saving error:", error);
+    }
+}
+
 
 // ========================================
-// SQLITE DATABASE CONNECTION
+// API CONFIGURATION
 // ========================================
 
 const API_BASE_URL = window.ALITRON_API_BASE_URL;
@@ -35,6 +66,10 @@ function getAuthToken() {
 }
 
 async function databaseRequest(endpoint, data = {}) {
+
+    if (!API_BASE_URL) {
+        throw new Error("Backend URL is not configured.");
+    }
 
     const token = getAuthToken();
 
@@ -56,51 +91,30 @@ async function databaseRequest(endpoint, data = {}) {
         }
     );
 
-    if (!response.ok) {
-        throw new Error("Database request failed: " + response.status);
-    }
-
-    return await response.json();
-}
-
-
-// ========================================
-// LOAD AND SAVE CHAT HISTORY
-// ========================================
-
-function loadChats() {
+    let result = {};
 
     try {
-
-        const savedChats = JSON.parse(
-            localStorage.getItem(STORAGE_KEY) || "[]"
-        );
-
-        return Array.isArray(savedChats) ? savedChats : [];
-
+        result = await response.json();
     } catch (error) {
-
-        console.error("Could not load chat history:", error);
-        return [];
-
+        throw new Error("Backend returned an invalid response.");
     }
 
-}
+    if (!response.ok) {
+        throw new Error(
+            result.detail ||
+            result.message ||
+            "Database request failed: " + response.status
+        );
+    }
 
-
-function saveChats() {
-
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(chats)
-    );
-
+    return result;
 }
 
 
 // ========================================
 // LOAD CHATS FROM SQLITE
 // ========================================
+
 async function loadChatsFromDatabase() {
 
     try {
@@ -108,22 +122,31 @@ async function loadChatsFromDatabase() {
         const data = await databaseRequest("/api/chats/list");
 
         const databaseChats = (data.chats || []).map(function (chat) {
-
             return {
                 id: chat.id,
                 title: chat.title || "New Chat",
                 messages: [],
                 updatedAt: (chat.updated_at || 0) * 1000
             };
-
         });
 
-        // Retrieve previously backed-up browser chats
-        const localBackup = JSON.parse(
-            localStorage.getItem("alitron_local_history_backup_v1") || "[]"
-        );
+        let localBackup = [];
 
-        // Keep local chats that are not already represented in SQLite
+        try {
+            localBackup = JSON.parse(
+                localStorage.getItem(
+                    "alitron_local_history_backup_v1"
+                ) || "[]"
+            );
+
+            if (!Array.isArray(localBackup)) {
+                localBackup = [];
+            }
+
+        } catch (error) {
+            console.error("Local backup error:", error);
+        }
+
         const databaseIds = new Set(
             databaseChats.map(chat => String(chat.id))
         );
@@ -132,45 +155,41 @@ async function loadChatsFromDatabase() {
             return !databaseIds.has(String(chat.id));
         });
 
-        // Combine both histories
         chats = [...databaseChats, ...preservedLocalChats];
 
-        // Most recently updated chats appear first
         chats.sort(function (a, b) {
             return (b.updatedAt || 0) - (a.updatedAt || 0);
         });
 
         saveChats();
-
         renderChatHistory();
 
         if (chats.length > 0) {
-
             await openChat(chats[0].id);
-
         } else {
-
             activeChatId = null;
             showWelcome();
-
         }
 
-        console.log("ALITRON: Chat history loaded successfully.");
+        console.log("ALITRON: Chat history loaded.");
         console.log("SQLite chats:", databaseChats.length);
-        console.log("Recovered local chats:", preservedLocalChats.length);
+        console.log("Local chats:", preservedLocalChats.length);
 
     } catch (error) {
 
         console.error("Unable to load SQLite chat history:", error);
 
-        // Preserve existing local conversations
         renderChatHistory();
 
-        console.warn("Using locally stored chat history.");
+        if (chats.length > 0) {
+            await openChat(chats[0].id);
+        } else {
+            showWelcome();
+        }
 
     }
-
 }
+
 
 // ========================================
 // CREATE NEW CHAT
@@ -188,12 +207,10 @@ async function createChat() {
         );
 
         const chat = {
-
             id: data.chat_id,
             title: data.title || "New Chat",
             messages: [],
             updatedAt: Date.now()
-
         };
 
         chats.unshift(chat);
@@ -201,25 +218,19 @@ async function createChat() {
         activeChatId = chat.id;
 
         saveChats();
-
         renderChatHistory();
-
         showWelcome();
 
         return chat;
 
     } catch (error) {
 
-        console.error("SQLite chat creation failed:", error);
+        console.error("Chat creation failed:", error);
 
-        alert(
-            "Unable to create a chat. Please check your login and backend."
-        );
+        alert("Unable to create a chat: " + error.message);
 
         return null;
-
     }
-
 }
 
 
@@ -230,11 +241,8 @@ async function createChat() {
 function getActiveChat() {
 
     return chats.find(function (chat) {
-
-        return chat.id === activeChatId;
-
+        return String(chat.id) === String(activeChatId);
     });
-
 }
 
 
@@ -251,42 +259,31 @@ function renderChatHistory() {
     chats.forEach(function (chat) {
 
         const chatRow = document.createElement("div");
-
         chatRow.className = "chat-history-row";
 
-
-        // Chat title
+        // CHAT TITLE
 
         const titleBtn = document.createElement("button");
 
         titleBtn.className = "chat-history-item";
+        titleBtn.textContent = chat.title || "New Chat";
+        titleBtn.title = chat.title || "New Chat";
 
-        titleBtn.textContent = chat.title || "New chat";
-
-        titleBtn.title = chat.title || "New chat";
-
-        if (chat.id === activeChatId) {
-
+        if (String(chat.id) === String(activeChatId)) {
             titleBtn.classList.add("active");
-
         }
 
         titleBtn.addEventListener("click", function () {
-
             openChat(chat.id);
-
         });
 
 
-        // Rename button
+        // RENAME BUTTON
 
         const renameBtn = document.createElement("button");
 
-        renameBtn.className =
-            "chat-action-btn rename-chat-btn";
-
+        renameBtn.className = "chat-action-btn rename-chat-btn";
         renameBtn.textContent = "✏️";
-
         renameBtn.title = "Rename Chat";
 
         renameBtn.addEventListener("click", function (event) {
@@ -303,36 +300,28 @@ function renderChatHistory() {
             }
 
             chat.title = newTitle.trim().substring(0, 60);
-
             chat.updatedAt = Date.now();
 
             saveChats();
-
             renderChatHistory();
-
         });
 
 
-        // Delete button
+        // DELETE BUTTON
 
         const deleteBtn = document.createElement("button");
 
-        deleteBtn.className =
-            "chat-action-btn delete-chat-btn";
-
+        deleteBtn.className = "chat-action-btn delete-chat-btn";
         deleteBtn.textContent = "🗑️";
-
         deleteBtn.title = "Delete Chat";
 
         deleteBtn.addEventListener("click", async function (event) {
 
             event.stopPropagation();
 
-            const confirmDelete = confirm(
-                "Delete this conversation permanently?"
-            );
-
-            if (!confirmDelete) return;
+            if (!confirm("Delete this conversation permanently?")) {
+                return;
+            }
 
             try {
 
@@ -344,54 +333,43 @@ function renderChatHistory() {
 
                 console.error("Chat deletion failed:", error);
 
-                alert("Unable to delete this chat from SQLite.");
+                alert("Unable to delete chat: " + error.message);
 
                 return;
-
             }
 
             chats = chats.filter(function (item) {
-
-                return item.id !== chat.id;
-
+                return String(item.id) !== String(chat.id);
             });
 
             saveChats();
 
-            if (activeChatId === chat.id) {
+            if (String(activeChatId) === String(chat.id)) {
 
                 activeChatId = null;
 
                 if (chats.length > 0) {
-
                     await openChat(chats[0].id);
-
                 } else {
-
                     showWelcome();
-
+                    renderChatHistory();
                 }
 
             } else {
-
                 renderChatHistory();
-
             }
-
         });
 
-
         chatRow.appendChild(titleBtn);
-
         chatRow.appendChild(renameBtn);
-
         chatRow.appendChild(deleteBtn);
 
         chatHistoryList.appendChild(chatRow);
-
     });
+}
 
-}// ========================================
+
+// ========================================
 // SHOW WELCOME SCREEN
 // ========================================
 
@@ -402,14 +380,11 @@ function showWelcome() {
     chatContent.innerHTML = "";
 
     if (welcomeScreen) {
-
         chatContent.appendChild(welcomeScreen);
         welcomeScreen.style.display = "block";
-
     }
 
     conversationStarted = false;
-
 }
 
 
@@ -426,9 +401,7 @@ function startConversation() {
         if (welcomeScreen) {
             welcomeScreen.style.display = "none";
         }
-
     }
-
 }
 
 
@@ -456,29 +429,27 @@ function addMessage(text, sender) {
     ) {
 
         messageBubble.innerHTML = DOMPurify.sanitize(
-            marked.parse(text)
+            marked.parse(String(text))
         );
 
     } else {
 
-        messageBubble.textContent = text;
-
+        messageBubble.textContent = String(text);
     }
 
     messageWrapper.appendChild(messageBubble);
-
     chatContent.appendChild(messageWrapper);
 
     chatContent.scrollTop = chatContent.scrollHeight;
 
     return messageBubble;
-
 }
 
 
 // ========================================
 // OPEN PREVIOUS CONVERSATION
 // ========================================
+
 async function openChat(chatId) {
 
     const chat = chats.find(function (item) {
@@ -495,45 +466,43 @@ async function openChat(chatId) {
 
     renderChatHistory();
 
-    // Display locally stored messages immediately
     if (chat.messages && chat.messages.length > 0) {
 
         startConversation();
 
         chat.messages.forEach(function (message) {
-
             addMessage(message.text, message.sender);
-
         });
 
     } else {
-
         showWelcome();
-
     }
 
-    // Local-only chats have no SQLite record
-    if (typeof chat.id === "string" && !/^\d+$/.test(chat.id)) {
+    // Local-only chats have no SQLite record.
+
+    if (
+        typeof chat.id === "string" &&
+        !/^\d+$/.test(chat.id)
+    ) {
         return;
     }
 
-    // Load messages from SQLite for database chats
     try {
 
         const data = await databaseRequest(
             `/api/chats/${chatId}/messages/list`
         );
 
-        if (activeChatId !== chatId) return;
+        if (String(activeChatId) !== String(chatId)) {
+            return;
+        }
 
         chat.messages = (data.messages || []).map(function (message) {
-
             return {
                 sender: message.role,
                 text: message.content,
-                timestamp: message.created_at * 1000
+                timestamp: (message.created_at || 0) * 1000
             };
-
         });
 
         chatContent.innerHTML = "";
@@ -547,28 +516,21 @@ async function openChat(chatId) {
             startConversation();
 
             chat.messages.forEach(function (message) {
-
                 addMessage(message.text, message.sender);
-
             });
-
         }
 
         saveChats();
 
     } catch (error) {
 
-        console.error("Unable to load SQLite conversation:", error);
-
-        // Keep the locally available messages visible.
-
+        console.error("Unable to load conversation:", error);
     }
-
 }
 
 
 // ========================================
-// SAVE MESSAGE TO CURRENT CONVERSATION
+// SAVE MESSAGE
 // ========================================
 
 async function saveMessage(sender, text) {
@@ -579,44 +541,29 @@ async function saveMessage(sender, text) {
         chat = await createChat();
     }
 
-    if (!chat) return;
-
-    // SQLite-created chats have numeric IDs.
-    // Older browser-only chats have string IDs.
-    const isDatabaseChat = Number.isInteger(chat.id);
-
-    // Save to SQLite only for database-created chats
-    if (isDatabaseChat) {
-
-        try {
-
-            await databaseRequest(
-                `/api/chats/${chat.id}/messages`,
-                {
-                    role: sender === "user" ? "user" : "assistant",
-                    content: text
-                }
-            );
-
-        } catch (error) {
-
-            console.error("SQLite message save failed:", error);
-
-            throw error;
-
-        }
-
+    if (!chat) {
+        throw new Error("Unable to create conversation.");
     }
 
-    // Save message locally for both types of chats
+    const isDatabaseChat = /^\d+$/.test(String(chat.id));
+
+    if (isDatabaseChat) {
+
+        await databaseRequest(
+            `/api/chats/${chat.id}/messages`,
+            {
+                role: sender === "user" ? "user" : "assistant",
+                content: text
+            }
+        );
+    }
+
     chat.messages = chat.messages || [];
 
     chat.messages.push({
-
         sender: sender,
         text: text,
         timestamp: Date.now()
-
     });
 
     chat.updatedAt = Date.now();
@@ -630,10 +577,9 @@ async function saveMessage(sender, text) {
     });
 
     saveChats();
-
     renderChatHistory();
-
 }
+
 
 // ========================================
 // SEND MESSAGE TO AI BACKEND
@@ -645,18 +591,24 @@ async function sendMessage(message) {
         return;
     }
 
+    if (!API_BASE_URL) {
+        addMessage(
+            "ALITRON AI: Backend URL is not configured.",
+            "assistant"
+        );
+        return;
+    }
+
     if (!activeChatId || !getActiveChat()) {
 
         const newChat = await createChat();
 
         if (!newChat) return;
-
     }
 
     isSending = true;
 
     if (messageInput) messageInput.disabled = true;
-
     if (sendButton) sendButton.disabled = true;
 
     startConversation();
@@ -687,83 +639,68 @@ async function sendMessage(message) {
             }
         );
 
-        if (!response.ok) {
-    let errorDetail = "Backend error: " + response.status;
-
-   try {
-
-    const response = await fetch(
-        `${API_BASE_URL}/api/chat`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
-            },
-            body: JSON.stringify({
-                message: message
-            })
-        }
-    );
-
-    if (!response.ok) {
-
-        let errorDetail = "Backend error: " + response.status;
+        let data = {};
 
         try {
-            const errorData = await response.json();
-            errorDetail = errorData.detail || errorDetail;
-        } catch (e) {
-            console.error("Could not read error response:", e);
+            data = await response.json();
+        } catch (error) {
+            throw new Error("Backend returned an invalid response.");
         }
 
-        throw new Error(errorDetail);
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail ||
+                data.message ||
+                "Backend error: " + response.status
+            );
+        }
+
+        const reply =
+            data.reply ||
+            data.response ||
+            "No response received.";
+
+        if (loadingBubble) {
+            loadingBubble.textContent = reply;
+        }
+
+        await saveMessage("assistant", reply);
+
+    } catch (error) {
+
+        console.error("ALITRON chat error:", error);
+
+        const errorMessage =
+            "ALITRON AI: " + error.message;
+
+        if (loadingBubble) {
+            loadingBubble.textContent = errorMessage;
+        } else {
+            addMessage(errorMessage, "assistant");
+        }
+
+    } finally {
+
+        isSending = false;
+
+        if (messageInput) {
+            messageInput.disabled = false;
+            messageInput.focus();
+        }
+
+        if (sendButton) {
+            sendButton.disabled = false;
+        }
+
+        if (chatContent) {
+            chatContent.scrollTop = chatContent.scrollHeight;
+        }
     }
+}
 
-    const data = await response.json();
 
-    const reply =
-        data.reply ||
-        data.response ||
-        "No response received.";
-
-    if (loadingBubble) {
-        loadingBubble.textContent = reply;
-    }
-
-    await saveMessage("assistant", reply);
-
-} catch (error) {
-
-    console.error("ALITRON chat error:", error);
-
-    const errorMessage =
-        "ALITRON AI: " + error.message;
-
-    if (loadingBubble) {
-        loadingBubble.textContent = errorMessage;
-    } else {
-        addMessage(errorMessage, "assistant");
-    }
-
-} finally {
-
-    isSending = false;
-
-    if (messageInput) {
-        messageInput.disabled = false;
-        messageInput.focus();
-    }
-
-    if (sendButton) {
-        sendButton.disabled = false;
-    }
-
-    if (chatContent) {
-        chatContent.scrollTop = chatContent.scrollHeight;
-    }
-
-}// ========================================
+// ========================================
 // HANDLE SEND BUTTON
 // ========================================
 
@@ -780,9 +717,7 @@ if (chatForm && messageInput) {
         messageInput.value = "";
 
         sendMessage(message);
-
     });
-
 }
 
 
@@ -800,11 +735,8 @@ if (messageInput && chatForm) {
             event.preventDefault();
 
             chatForm.requestSubmit();
-
         }
-
     });
-
 }
 
 
@@ -815,11 +747,8 @@ if (messageInput && chatForm) {
 if (newChatBtn) {
 
     newChatBtn.addEventListener("click", async function () {
-
         await createChat();
-
     });
-
 }
 
 
@@ -837,13 +766,9 @@ document.querySelectorAll(".suggestion-card").forEach(function (card) {
         if (suggestion && messageInput) {
 
             messageInput.value = suggestion;
-
             messageInput.focus();
-
         }
-
     });
-
 });
 
 
@@ -908,7 +833,6 @@ function loadAccountInformation() {
             "Unable to load account information:",
             error
         );
-
     }
 
     const displayName =
@@ -950,9 +874,7 @@ function loadAccountInformation() {
             userData.name ||
             userData.email ||
             "ALITRON User";
-
     }
-
 }
 
 
@@ -967,7 +889,6 @@ if (accountTrigger && accountPopover) {
         event.stopPropagation();
 
         accountPopover.classList.toggle("show");
-
     });
 
     document.addEventListener("click", function (event) {
@@ -976,23 +897,16 @@ if (accountTrigger && accountPopover) {
             !accountPopover.contains(event.target) &&
             !accountTrigger.contains(event.target)
         ) {
-
             accountPopover.classList.remove("show");
-
         }
-
     });
 
     document.addEventListener("keydown", function (event) {
 
         if (event.key === "Escape") {
-
             accountPopover.classList.remove("show");
-
         }
-
     });
-
 }
 
 
@@ -1017,9 +931,7 @@ document.querySelectorAll(
             section.slice(1) +
             " section will be available in a future ALITRON update."
         );
-
     });
-
 });
 
 
@@ -1031,43 +943,36 @@ if (logoutBtn) {
 
     logoutBtn.addEventListener("click", async function () {
 
-        const token =
-            localStorage.getItem("alitron_token");
+        const token = getAuthToken();
 
         try {
 
-            await fetch(
-                API_BASE_URL + "/api/auth/logout",
-                {
-                    method: "POST",
+            if (API_BASE_URL && token) {
 
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    body: JSON.stringify({
-                        token: token
-                    })
-                }
-            );
+                await fetch(
+                    API_BASE_URL + "/api/auth/logout",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            token: token
+                        })
+                    }
+                );
+            }
 
         } catch (error) {
 
-            console.error(
-                "Logout request failed:",
-                error
-            );
-
+            console.error("Logout request failed:", error);
         }
 
         localStorage.removeItem("alitron_token");
-
         localStorage.removeItem("alitron_user");
 
         window.location.href = "../login.html";
-
     });
-
 }
 
 

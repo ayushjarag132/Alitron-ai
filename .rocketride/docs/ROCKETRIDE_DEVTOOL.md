@@ -1,3 +1,7 @@
+---
+description: "Agent guide to building RocketRide dev tools: apps the workbench mounts as a sidebar panel and editor documents, how to declare one and how the mounts work."
+---
+
 # Building RocketRide Dev Tools
 
 A **dev tool** is a RocketRide app that the host workbench mounts *inside its
@@ -57,17 +61,16 @@ work the user did not ask for.
 
 Two declarations, in the two places an app already has.
 
-**1. The manifest** (`package.json`, under the `rocketride` key) adds
+**1. The manifest** (`package.json`, under the `appManifest` key) adds
 `devTool` to `categories` — this is what makes the host offer it as a tool
 rather than only as a full-screen app:
 
 ```json
 {
-  "rocketride": {
+  "appManifest": {
     "categories": ["tools", "devTool"],
     "mode": "free",
-    "authenticated": true,
-    "showStatusBar": true
+    "authenticated": true
   }
 }
 ```

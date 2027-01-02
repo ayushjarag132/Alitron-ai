@@ -505,7 +505,7 @@ def chat(request: ChatRequest):
                 status_code=503,
                 detail="Unable to get an AI response."
             )
-    # ==========================================
+    # =========================================
 # CHAT HISTORY — DATABASE STORAGE
 # ==========================================
 

@@ -1,6 +1,10 @@
+---
+description: "Start here for coding agents: what is in a RocketRide workspace, which guide to read for each job, mandatory project setup and the command line."
+---
+
 # RocketRide — Start Here
 
-RocketRide is an open source AI meta-harness with the only enterprise-grade runtime built on C++.
+RocketRide is an open source AI meta-harness with an enterprise-grade runtime built on C++, for companies and pro-builders building durable AI at production scale.
 
 RocketRide is a platform for building **AI solutions**, and a solution usually has
 three layers:
@@ -23,8 +27,8 @@ pipeline, streams its output, and ships through the built-in store.
 | Path | What it is |
 |---|---|
 | `.rocketride/docs/` | This documentation set |
-| `.rocketride/services-catalog.json` | Index of every available pipeline component (name, class, description, lanes) |
-| `.rocketride/schema/<name>.json` | Full config schema per pipeline component — the ground truth for configs |
+| `.rocketride/services-catalog.json` | Index of every available pipeline component (name, class, description, lanes, and the digest of the version served) |
+| `.rocketride/schema/<name>.json` | Each pipeline component's full definition, config schema included, as the server serves it to this workspace's connection: the ground truth for configs. `rocketride init` and the editor (on connect) fetch a node only when it has no file, its file no longer matches what was written, or its digest or the server's version changed; the folder holds exactly the nodes the server serves. A fetch that fails leaves the previous file (or none) and is retried on the next sync; `getService(name)` is the live source. See ROCKETRIDE_COMPONENT_REFERENCE.md |
 | `.rocketride/shell/` | The vendored platform package apps compile against (`shell.tgz`, typings) |
 | `./apps/` | App projects (each scaffolded by the App Builder) |
 | `./pipelines/` | Standalone `.pipe` files |
