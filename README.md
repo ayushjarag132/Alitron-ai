@@ -47,6 +47,8 @@ ALITRON AI follows a frontend-backend architecture.
 5. Gemini API processes AI chat requests.
 6. The backend returns responses to the frontend.
 
+
+```text
 ALITRON-GITHUB/
 │
 ├── backend/
@@ -61,16 +63,13 @@ ALITRON-GITHUB/
 │   ├── assets/
 │   ├── css/
 │   ├── js/
-│   ├── pages/
-│   ├── ALITRON_index_updated.html
-│   ├── index.html
-│   ├── login.html
-│   └── signup.html
+│   └── pages/
 │
 ├── css/
 │   └── style.css
 │
 ├── database/
+│
 ├── docs/
 │   ├── architecture/
 │   └── research/
@@ -84,6 +83,7 @@ ALITRON-GITHUB/
 ├── requirements.txt
 ├── README.md
 └── style.css
+```
 
 *Note: This is a simplified overview of the project structure.*
 
